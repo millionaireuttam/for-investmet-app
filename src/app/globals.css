@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f4f5f8;
+  --surface: #ffffff;
+  --surface-2: #f7f7fa;
+  --surface-3: #eff0f4;
+  --border: #ebecf0;
+  --border-strong: #dfe1e7;
+  --fg: #0f1222;
+  --fg-2: #3b3f51;
+  --muted: #7a7f92;
+  --primary: #7a3ff2;
+  --primary-hover: #6a2fe3;
+  --primary-soft: #f1ebff;
+  --primary-fg: #ffffff;
+  --up: #16a34a;
+  --up-soft: #e7f7ec;
+  --down: #e5484d;
+  --down-soft: #fdecec;
+  --chart: #f08a8a;
+  --chart-fill: #fbe3e3;
+  --ring: rgba(122, 63, 242, 0.35);
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.03);
+  --shadow-lg: 0 12px 32px -8px rgba(16, 24, 40, 0.14), 0 4px 8px -4px rgba(16, 24, 40, 0.06);
+}
+
+.dark {
+  --bg: #0c0d14;
+  --surface: #14151f;
+  --surface-2: #1a1b27;
+  --surface-3: #222433;
+  --border: #242636;
+  --border-strong: #2f3245;
+  --fg: #f2f3f8;
+  --fg-2: #c9cbd8;
+  --muted: #8b8fa6;
+  --primary: #8b5cf6;
+  --primary-hover: #9d74ff;
+  --primary-soft: #261b45;
+  --primary-fg: #ffffff;
+  --up: #34d27b;
+  --up-soft: rgba(52, 210, 123, 0.12);
+  --down: #ff6b6f;
+  --down-soft: rgba(255, 107, 111, 0.12);
+  --chart: #f08a8a;
+  --chart-fill: rgba(240, 138, 138, 0.18);
+  --ring: rgba(139, 92, 246, 0.45);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 16px 40px -8px rgba(0, 0, 0, 0.6);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-fg: var(--primary-fg);
+  --color-up: var(--up);
+  --color-up-soft: var(--up-soft);
+  --color-down: var(--down);
+  --color-down-soft: var(--down-soft);
+  --color-chart: var(--chart);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: var(--shadow);
+  --shadow-pop: var(--shadow-lg);
+  --animate-fade-in: fade-in 0.35s ease-out both;
+  --animate-slide-up: slide-up 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+  @keyframes pulse-dot {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--up) 55%, transparent); }
+    50% { box-shadow: 0 0 0 5px transparent; }
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Let grid/flex children shrink so charts never force horizontal overflow */
+.grid > *,
+main {
+  min-width: 0;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-3) 25%, var(--surface-2) 37%, var(--surface-3) 63%);
+  background-size: 400% 100%;
+  animation: var(--animate-shimmer);
+  border-radius: 8px;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* Recharts focus outline cleanup */
+.recharts-wrapper,
+.recharts-surface {
+  outline: none;
+}
