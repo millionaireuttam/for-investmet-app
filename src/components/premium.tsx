@@ -6,6 +6,7 @@ import { PREMIUM } from "@/lib/premium";
 import { useCheckout } from "@/lib/hooks/use-checkout";
 import { useApi } from "@/lib/hooks/use-api";
 import { useStore } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
 import { cn, formatPrice } from "@/lib/format";
 import { Button } from "./ui";
 
@@ -35,6 +36,7 @@ export function FeatureList({ className }: { className?: string }) {
 /** Buy button that handles the whole checkout, or explains that payments aren't configured yet. */
 export function UpgradeButton({ className, size = "lg" }: { className?: string; size?: "md" | "lg" }) {
   const { isPremium } = useStore();
+  const { user, ready: authReady } = useAuth();
   const config = useApi<{ configured: boolean; priceInr: number }>("/api/payments");
   const { start, status, error } = useCheckout();
 
@@ -46,6 +48,19 @@ export function UpgradeButton({ className, size = "lg" }: { className?: string; 
     );
 
   const notConfigured = config.data && !config.data.configured;
+
+  if (authReady && !user)
+    return (
+      <div className={className}>
+        <Link href="/login?mode=signup&next=%2Fpremium" className="block">
+          <Button size={size} className="w-full">
+            <Crown className="h-4 w-4" /> Log in to upgrade for {formatPrice(PREMIUM.priceInr).replace(".00", "")}
+          </Button>
+        </Link>
+        <p className="mt-2 text-center text-[12px] text-muted">Premium is added to your account, so it works on every device.</p>
+      </div>
+    );
+
   return (
     <div className={className}>
       <Button size={size} className="w-full" onClick={start} disabled={status === "loading" || notConfigured || !config.data}>

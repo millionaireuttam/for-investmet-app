@@ -1,7 +1,7 @@
 /** Premium plan configuration (shared by client and server). */
 export const PREMIUM = {
   name: "For Timepass Premium",
-  priceInr: 2000, // one-time payment, in rupees
+  priceInr: 2, // one-time payment, in rupees
   features: [
     "Add unlimited stocks to your portfolio",
     "Track real profit & loss on every holding",
@@ -11,8 +11,15 @@ export const PREMIUM = {
   ],
 } as const;
 
+/** Premium status of the logged-in account (from Supabase profiles). */
 export type PremiumState = {
-  token: string; // server-signed proof of purchase
+  premiumSince: string | null;
+};
+
+/** What Razorpay Checkout returns after a successful payment. */
+export type PaymentResult = {
+  orderId: string;
   paymentId: string;
-  activatedAt: number;
+  signature: string;
+  amountInr: number;
 };

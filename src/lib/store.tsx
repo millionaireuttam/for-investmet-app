@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Holding, WatchItem } from "./types";
-import type { PremiumState } from "./premium";
+import type { PremiumState, PaymentResult } from "./premium";
 import { useAuth } from "./auth";
 import { supabase } from "./supabase";
 
@@ -30,7 +30,6 @@ const KEYS = {
   holdings: "ftp.holdings.v1",
   watchlist: "ftp.watchlist.v1",
   settings: "ftp.settings.v1",
-  premium: "ftp.premium.v1",
 };
 
 function read<T>(key: string, fallback: T): T {
@@ -70,7 +69,8 @@ type StoreValue = {
   isPremium: boolean;
   /** True only when paid checkout is configured; until then portfolio saving is free for logged-in users. */
   premiumRequired: boolean;
-  activatePremium: (p: PremiumState) => void;
+  /** Verifies a Razorpay payment in Supabase and unlocks Premium on the account. Returns an error or null. */
+  activatePremium: (p: PaymentResult) => Promise<string | null>;
 };
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -106,6 +106,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [watchlist, setWatchlist] = useState<WatchItem[]>([]);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [premium, setPremium] = useState<PremiumState | null>(null);
+
+  // Premium status comes from the logged-in user's profile in Supabase.
+  useEffect(() => {
+    if (!user || !supabase) {
+      setPremium(null);
+      return;
+    }
+    let alive = true;
+    supabase
+      .from("profiles")
+      .select("is_premium, premium_since")
+      .eq("id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!alive) return;
+        setPremium(data?.is_premium ? { premiumSince: data.premium_since } : null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user]);
   const [paymentsEnabled, setPaymentsEnabled] = useState(false);
 
   useEffect(() => {
@@ -151,24 +172,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setWatchlist(read(KEYS.watchlist, []));
     setSettings({ ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) });
-    const savedPremium = read<PremiumState | null>(KEYS.premium, null);
-    setPremium(savedPremium);
     setHydrated(true);
-
-    // Re-validate the stored premium token with the server (drops tampered tokens).
-    if (savedPremium?.token) {
-      fetch("/api/payments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", token: savedPremium.token }) })
-        .then((r) => (r.status === 503 ? null : r.json()))
-        .then((res: { valid?: boolean } | null) => {
-          if (res && res.valid === false) {
-            setPremium(null);
-            window.localStorage.removeItem(KEYS.premium);
-          }
-        })
-        .catch(() => {
-          /* offline: keep current state */
-        });
-    }
 
     // keep multiple tabs in sync
     const onStorage = (e: StorageEvent) => {
@@ -270,16 +274,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSettings(DEFAULT_SETTINGS);
   }, []);
 
-  const activatePremium = useCallback((p: PremiumState) => {
-    setPremium(p);
-    write(KEYS.premium, p);
-  }, []);
+  const activatePremium = useCallback(
+    async (p: PaymentResult): Promise<string | null> => {
+      if (!user || !supabase) return "Please log in first.";
+      const { error } = await supabase.rpc("activate_premium", {
+        p_order_id: p.orderId,
+        p_payment_id: p.paymentId,
+        p_signature: p.signature,
+        p_amount_inr: p.amountInr,
+      });
+      if (error) return error.message || "Couldn't activate Premium. Contact support with your payment ID.";
+      setPremium({ premiumSince: new Date().toISOString() });
+      return null;
+    },
+    [user],
+  );
 
   const value = useMemo<StoreValue>(
     () => ({
       premium,
-      isPremium: !!premium?.token,
-      premiumRequired: paymentsEnabled && !premium?.token,
+      isPremium: !!premium,
+      premiumRequired: paymentsEnabled && !premium,
       activatePremium,
       hydrated,
       holdings,

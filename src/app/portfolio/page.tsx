@@ -14,7 +14,7 @@ import { HoldingModal } from "@/components/stock-widgets";
 import { StockLogo } from "@/components/stock-logo";
 import { DataFreshness } from "@/components/market-status";
 import { SearchBox } from "@/components/search-box";
-import { PremiumGate } from "@/components/premium";
+import { PremiumBadge, PremiumGate } from "@/components/premium";
 import { LoginPrompt } from "@/components/stock-widgets";
 import { useAuth } from "@/lib/auth";
 
@@ -259,10 +259,13 @@ export default function PortfolioPage() {
 }
 
 function Header({ onAdd, updatedAt, refreshing }: { onAdd: () => void; updatedAt?: number | null; refreshing?: boolean }) {
+  const { isPremium } = useStore();
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">My Portfolio</h1>
+        <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight sm:text-[28px]">
+          My Portfolio {isPremium && <PremiumBadge />}
+        </h1>
         <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-muted">
           Track your investments and returns.
           {updatedAt !== undefined && <DataFreshness updatedAt={updatedAt} refreshing={refreshing} />}

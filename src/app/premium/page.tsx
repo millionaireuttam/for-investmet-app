@@ -78,7 +78,7 @@ export default function PremiumPage() {
           <UpgradeButton className="mt-8" />
           {isPremium && premium && (
             <p className="mt-3 text-center text-[12px] text-muted">
-              Activated {new Date(premium.activatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · Payment {premium.paymentId}
+              Premium since {premium.premiumSince ? new Date(premium.premiumSince).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "today"}
             </p>
           )}
         </Card>

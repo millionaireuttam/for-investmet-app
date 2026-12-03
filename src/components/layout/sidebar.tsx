@@ -8,7 +8,7 @@ import { cn } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { displayTicker } from "@/lib/symbols";
 import { Logo } from "./logo";
-import { SidebarUpsell } from "../premium";
+import { PremiumBadge, SidebarUpsell } from "../premium";
 import { NAV, isActive } from "./nav";
 
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
@@ -109,6 +109,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
   const { user, ready, signOut } = useAuth();
+  const { isPremium } = useStore();
   if (!ready) return <div className="mx-4 mb-3 h-11" />;
   if (!user)
     return (
@@ -124,8 +125,11 @@ function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="mx-4 mb-3 flex items-center gap-2.5 rounded-xl bg-surface-2 px-3 py-2">
       <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-[13px] font-semibold uppercase text-primary-fg">{email[0]}</div>
-      <div className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-fg-2" title={email}>
-        {email}
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[12.5px] font-medium text-fg-2" title={email}>
+          {email}
+        </div>
+        {isPremium ? <PremiumBadge className="mt-0.5" /> : <div className="text-[11px] text-muted">Free plan</div>}
       </div>
       <button
         onClick={() => {

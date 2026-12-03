@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useStore } from "../store";
+import { useAuth } from "../auth";
 import { PREMIUM } from "../premium";
 
 type RazorpayResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
@@ -23,24 +24,32 @@ function loadRazorpay(): Promise<boolean> {
   });
 }
 
-async function post<T>(body: unknown): Promise<T> {
-  const res = await fetch("/api/payments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error ?? "Payment request failed");
-  return json as T;
-}
-
-/** Opens Razorpay Checkout for the premium plan and activates premium on verified payment. */
+/**
+ * Opens Razorpay Checkout for the Premium plan. On success, Supabase verifies
+ * the payment signature and marks the logged-in account as Premium.
+ */
 export function useCheckout() {
   const { activatePremium, settings } = useStore();
+  const { user } = useAuth();
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
   const start = useCallback(async () => {
+    if (!user) {
+      setStatus("error");
+      setError("Please log in first so Premium is added to your account.");
+      return;
+    }
     setStatus("loading");
     setError(null);
     try {
-      const order = await post<{ orderId: string; amount: number; currency: string; keyId: string }>({ action: "order" });
+      const res = await fetch("/api/payments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "order", userId: user.id, email: user.email }),
+      });
+      const order = await res.json();
+      if (!res.ok) throw new Error(order.error ?? "Could not start payment");
       if (!(await loadRazorpay()) || !window.Razorpay) throw new Error("Couldn't load the payment window. Check your connection.");
 
       await new Promise<void>((resolve, reject) => {
@@ -51,20 +60,18 @@ export function useCheckout() {
           order_id: order.orderId,
           name: "For Timepass",
           description: `${PREMIUM.name} (one-time)`,
+          prefill: { email: user.email ?? "" },
+          notes: { user_id: user.id },
           theme: { color: settings.theme === "dark" ? "#8b5cf6" : "#7a3ff2" },
           handler: async (r: RazorpayResponse) => {
-            try {
-              const v = await post<{ token: string; paymentId: string }>({
-                action: "verify",
-                orderId: r.razorpay_order_id,
-                paymentId: r.razorpay_payment_id,
-                signature: r.razorpay_signature,
-              });
-              activatePremium({ token: v.token, paymentId: v.paymentId, activatedAt: Date.now() });
-              resolve();
-            } catch (e) {
-              reject(e);
-            }
+            const err = await activatePremium({
+              orderId: r.razorpay_order_id,
+              paymentId: r.razorpay_payment_id,
+              signature: r.razorpay_signature,
+              amountInr: order.amount / 100,
+            });
+            if (err) reject(new Error(`${err} (Payment ID: ${r.razorpay_payment_id})`));
+            else resolve();
           },
           modal: { ondismiss: () => reject(new Error("Payment cancelled")) },
         });
@@ -77,7 +84,7 @@ export function useCheckout() {
       setStatus(msg === "Payment cancelled" ? "idle" : "error");
       setError(msg === "Payment cancelled" ? null : msg);
     }
-  }, [activatePremium, settings.theme]);
+  }, [activatePremium, settings.theme, user]);
 
   return { start, status, error };
 }
