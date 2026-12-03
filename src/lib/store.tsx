@@ -68,6 +68,8 @@ type StoreValue = {
   clearAll: () => void;
   premium: PremiumState | null;
   isPremium: boolean;
+  /** True only when paid checkout is configured; until then portfolio saving is free for logged-in users. */
+  premiumRequired: boolean;
   activatePremium: (p: PremiumState) => void;
 };
 
@@ -104,6 +106,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [watchlist, setWatchlist] = useState<WatchItem[]>([]);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [premium, setPremium] = useState<PremiumState | null>(null);
+  const [paymentsEnabled, setPaymentsEnabled] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/payments")
+      .then((r) => r.json())
+      .then((c: { configured?: boolean }) => setPaymentsEnabled(!!c.configured))
+      .catch(() => setPaymentsEnabled(false));
+  }, []);
 
   // Portfolio holdings live in Supabase (per user, protected by Row Level Security).
   useEffect(() => {
@@ -269,6 +279,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       premium,
       isPremium: !!premium?.token,
+      premiumRequired: paymentsEnabled && !premium?.token,
       activatePremium,
       hydrated,
       holdings,
@@ -285,7 +296,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updateSettings,
       clearAll,
     }),
-    [premium, activatePremium, hydrated, holdings, holdingsReady, holdingsError, watchlist, settings, addHolding, updateHolding, removeHolding, isInWatchlist, toggleWatch, removeWatch, updateSettings, clearAll],
+    [premium, paymentsEnabled, activatePremium, hydrated, holdings, holdingsReady, holdingsError, watchlist, settings, addHolding, updateHolding, removeHolding, isInWatchlist, toggleWatch, removeWatch, updateSettings, clearAll],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

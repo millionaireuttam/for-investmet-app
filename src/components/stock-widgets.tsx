@@ -266,8 +266,8 @@ export function AddToPortfolioButton({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const { isPremium, hydrated } = useStore();
-  const locked = hydrated && !isPremium;
+  const { premiumRequired, hydrated } = useStore();
+  const locked = hydrated && premiumRequired;
   const label = `Add ${displayTicker(symbol)} to portfolio`;
 
   const onClick = (e: React.MouseEvent) => {
@@ -331,7 +331,7 @@ export function HoldingModal({
   editId?: string;
   initial?: { quantity: number; buyPrice: number; buyDate: string };
 }) {
-  const { addHolding, updateHolding, isPremium } = useStore();
+  const { addHolding, updateHolding, premiumRequired } = useStore();
   const { user, ready: authReady } = useAuth();
   const [saving, setSaving] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
@@ -377,7 +377,7 @@ export function HoldingModal({
     );
   }
 
-  if (!editId && !isPremium) {
+  if (!editId && premiumRequired) {
     return (
       <Modal open={open} onClose={onClose} title="Unlock Premium">
         <PremiumGate onClose={onClose} />

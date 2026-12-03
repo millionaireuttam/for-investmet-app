@@ -377,7 +377,7 @@ function PositionRows({
 /** Pick a stock, then open the holding form. */
 function AddPicker({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [picked, setPicked] = useState<{ symbol: string; name: string; price?: number; currency?: string } | null>(null);
-  const { isPremium } = useStore();
+  const { premiumRequired } = useStore();
   const { user } = useAuth();
 
   const close = () => {
@@ -392,7 +392,7 @@ function AddPicker({ open, onClose }: { open: boolean; onClose: () => void }) {
       </Modal>
     );
 
-  if (!isPremium)
+  if (premiumRequired)
     return (
       <Modal open={open} onClose={close} title="Unlock Premium">
         <PremiumGate onClose={close} />
