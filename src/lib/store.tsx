@@ -4,12 +4,25 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Holding, WatchItem } from "./types";
 import type { PremiumState, PaymentResult } from "./premium";
 import { useAuth } from "./auth";
-import { supabase } from "./supabase";
+import { db } from "./firebase";
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  writeBatch,
+} from "firebase/firestore";
 
 /**
- * Client-side persistence (localStorage). Data survives refreshes and restarts
- * on this device. The API is intentionally storage-agnostic so it can be swapped
- * for Supabase (or any backend) later without touching the UI.
+ * App state. Portfolio + Premium live in Firebase (per account); the watchlist and
+ * preferences stay in this browser's localStorage.
  */
 
 export type Settings = {
@@ -69,36 +82,37 @@ type StoreValue = {
   isPremium: boolean;
   /** True only when paid checkout is configured; until then portfolio saving is free for logged-in users. */
   premiumRequired: boolean;
-  /** Verifies a Razorpay payment in Supabase and unlocks Premium on the account. Returns an error or null. */
+  /** Saves a Razorpay payment to Firestore, verifies it on the server and unlocks Premium on the account. Returns an error or null. */
   activatePremium: (p: PaymentResult) => Promise<string | null>;
 };
 
 const StoreContext = createContext<StoreValue | null>(null);
 
-type HoldingRow = {
-  id: string;
+type HoldingDoc = {
   symbol: string;
   name: string;
-  quantity: number | string;
-  buy_price: number | string;
-  buy_date: string;
-  created_at: string;
+  quantity: number;
+  buyPrice: number;
+  buyDate: string;
+  createdAt?: Timestamp | null;
 };
 
-function fromRow(r: HoldingRow): Holding {
+function fromDoc(id: string, d: HoldingDoc): Holding {
   return {
-    id: r.id,
-    symbol: r.symbol,
-    name: r.name || r.symbol,
-    quantity: Number(r.quantity),
-    buyPrice: Number(r.buy_price),
-    buyDate: r.buy_date,
-    addedAt: new Date(r.created_at).getTime(),
+    id,
+    symbol: d.symbol,
+    name: d.name || d.symbol,
+    quantity: Number(d.quantity),
+    buyPrice: Number(d.buyPrice),
+    buyDate: d.buyDate,
+    addedAt: d.createdAt?.toMillis?.() ?? Date.now(),
   };
 }
 
+const holdingsCol = (uid: string) => collection(db!, "users", uid, "holdings");
+
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const { user, ready: authReady } = useAuth();
+  const { user, ready: authReady, getIdToken } = useAuth();
   const [hydrated, setHydrated] = useState(false);
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [holdingsReady, setHoldingsReady] = useState(false);
@@ -107,26 +121,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [premium, setPremium] = useState<PremiumState | null>(null);
 
-  // Premium status comes from the logged-in user's profile in Supabase.
+  // Premium status is verified on the server from the user's purchase records.
+  const checkPremium = useCallback(async (): Promise<PremiumState | null> => {
+    const token = await getIdToken();
+    if (!token || !user) return null;
+    const res = await fetch(`/api/premium?uid=${encodeURIComponent(user.id)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    const json = (await res.json().catch(() => ({}))) as { premium?: boolean; premiumSince?: string | null; error?: string };
+    if (!res.ok) throw new Error(json.error ?? "Couldn't verify Premium");
+    return json.premium ? { premiumSince: json.premiumSince ?? null } : null;
+  }, [getIdToken, user]);
+
   useEffect(() => {
-    if (!user || !supabase) {
+    if (!user) {
       setPremium(null);
       return;
     }
     let alive = true;
-    supabase
-      .from("profiles")
-      .select("is_premium, premium_since")
-      .eq("id", user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!alive) return;
-        setPremium(data?.is_premium ? { premiumSince: data.premium_since } : null);
-      });
+    checkPremium()
+      .then((p) => alive && setPremium(p))
+      .catch(() => alive && setPremium(null));
     return () => {
       alive = false;
     };
-  }, [user]);
+  }, [user, checkPremium]);
   const [paymentsEnabled, setPaymentsEnabled] = useState(false);
 
   useEffect(() => {
@@ -136,10 +156,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .catch(() => setPaymentsEnabled(false));
   }, []);
 
-  // Portfolio holdings live in Supabase (per user, protected by Row Level Security).
+  // Portfolio holdings live in Firestore at users/{uid}/holdings (owner-only security rules).
   useEffect(() => {
     if (!authReady) return;
-    if (!user || !supabase) {
+    if (!user || !db) {
       setHoldings([]);
       setHoldingsReady(true);
       return;
@@ -147,22 +167,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let alive = true;
     setHoldingsReady(false);
     (async () => {
-      // One-time move of any holdings saved in this browser before login.
-      const local = read<Holding[]>(KEYS.holdings, []);
-      if (local.length) {
-        const { error } = await supabase.from("holdings").insert(
-          local.map((h) => ({ symbol: h.symbol, name: h.name, quantity: h.quantity, buy_price: h.buyPrice, buy_date: h.buyDate })),
-        );
-        if (!error) window.localStorage.removeItem(KEYS.holdings);
-      }
-      const { data, error } = await supabase.from("holdings").select("*").order("created_at", { ascending: true });
-      if (!alive) return;
-      if (error) setHoldingsError("Couldn't load your portfolio. Please refresh.");
-      else {
-        setHoldings((data as HoldingRow[]).map(fromRow));
+      try {
+        // One-time move of any holdings saved in this browser before login.
+        const local = read<Holding[]>(KEYS.holdings, []);
+        if (local.length) {
+          const batch = writeBatch(db!);
+          for (const h of local)
+            batch.set(doc(holdingsCol(user.id)), {
+              symbol: h.symbol,
+              name: h.name,
+              quantity: h.quantity,
+              buyPrice: h.buyPrice,
+              buyDate: h.buyDate,
+              createdAt: serverTimestamp(),
+            });
+          await batch.commit();
+          window.localStorage.removeItem(KEYS.holdings);
+        }
+        const snap = await getDocs(query(holdingsCol(user.id), orderBy("createdAt", "asc")));
+        if (!alive) return;
+        setHoldings(snap.docs.map((d) => fromDoc(d.id, d.data() as HoldingDoc)));
         setHoldingsError(null);
+      } catch {
+        if (alive) setHoldingsError("Couldn't load your portfolio. Please refresh.");
       }
-      setHoldingsReady(true);
+      if (alive) setHoldingsReady(true);
     })();
     return () => {
       alive = false;
@@ -210,42 +239,54 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const addHolding = useCallback(
     async (h: Omit<Holding, "id" | "addedAt">): Promise<string | null> => {
-      if (!user || !supabase) return "Please log in to save stocks to your portfolio.";
-      const { data, error } = await supabase
-        .from("holdings")
-        .insert({ symbol: h.symbol, name: h.name, quantity: h.quantity, buy_price: h.buyPrice, buy_date: h.buyDate })
-        .select()
-        .single();
-      if (error) return "Couldn't save this holding. Please try again.";
-      setHoldings((prev) => [...prev, fromRow(data as HoldingRow)]);
-      return null;
+      if (!user || !db) return "Please log in to save stocks to your portfolio.";
+      const data = {
+        symbol: h.symbol,
+        name: h.name,
+        quantity: h.quantity,
+        buyPrice: h.buyPrice,
+        buyDate: h.buyDate,
+      };
+      try {
+        const ref = await addDoc(holdingsCol(user.id), { ...data, createdAt: serverTimestamp() });
+        setHoldings((prev) => [...prev, { ...data, id: ref.id, addedAt: Date.now() }]);
+        return null;
+      } catch {
+        return "Couldn't save this holding. Please try again.";
+      }
     },
     [user],
   );
 
   const updateHolding = useCallback(
     async (id: string, patch: Partial<Omit<Holding, "id">>): Promise<string | null> => {
-      if (!user || !supabase) return "Please log in.";
+      if (!user || !db) return "Please log in.";
       const row: Record<string, unknown> = {};
       if (patch.quantity != null) row.quantity = patch.quantity;
-      if (patch.buyPrice != null) row.buy_price = patch.buyPrice;
-      if (patch.buyDate != null) row.buy_date = patch.buyDate;
+      if (patch.buyPrice != null) row.buyPrice = patch.buyPrice;
+      if (patch.buyDate != null) row.buyDate = patch.buyDate;
       if (patch.name != null) row.name = patch.name;
-      const { data, error } = await supabase.from("holdings").update(row).eq("id", id).select().single();
-      if (error) return "Couldn't update this holding. Please try again.";
-      setHoldings((prev) => prev.map((h) => (h.id === id ? fromRow(data as HoldingRow) : h)));
-      return null;
+      try {
+        await updateDoc(doc(holdingsCol(user.id), id), row);
+        setHoldings((prev) => prev.map((h) => (h.id === id ? { ...h, ...row } : h)));
+        return null;
+      } catch {
+        return "Couldn't update this holding. Please try again.";
+      }
     },
     [user],
   );
 
   const removeHolding = useCallback(
     async (id: string): Promise<string | null> => {
-      if (!user || !supabase) return "Please log in.";
-      const { error } = await supabase.from("holdings").delete().eq("id", id);
-      if (error) return "Couldn't remove this holding. Please try again.";
-      setHoldings((prev) => prev.filter((h) => h.id !== id));
-      return null;
+      if (!user || !db) return "Please log in.";
+      try {
+        await deleteDoc(doc(holdingsCol(user.id), id));
+        setHoldings((prev) => prev.filter((h) => h.id !== id));
+        return null;
+      } catch {
+        return "Couldn't remove this holding. Please try again.";
+      }
     },
     [user],
   );
@@ -276,18 +317,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const activatePremium = useCallback(
     async (p: PaymentResult): Promise<string | null> => {
-      if (!user || !supabase) return "Please log in first.";
-      const { error } = await supabase.rpc("activate_premium", {
-        p_order_id: p.orderId,
-        p_payment_id: p.paymentId,
-        p_signature: p.signature,
-        p_amount_inr: p.amountInr,
-      });
-      if (error) return error.message || "Couldn't activate Premium. Contact support with your payment ID.";
-      setPremium({ premiumSince: new Date().toISOString() });
-      return null;
+      if (!user || !db) return "Please log in first.";
+      try {
+        // Record the payment on the account; the server verifies it with Razorpay.
+        await setDoc(doc(db, "users", user.id, "purchases", p.paymentId), {
+          orderId: p.orderId,
+          paymentId: p.paymentId,
+          signature: p.signature,
+          amountInr: p.amountInr,
+          createdAt: serverTimestamp(),
+        });
+      } catch {
+        return "Couldn't save your payment on your account.";
+      }
+      try {
+        const verified = await checkPremium();
+        if (!verified) return "We couldn't verify this payment yet.";
+        setPremium(verified);
+        return null;
+      } catch (e) {
+        return (e as Error).message;
+      }
     },
-    [user],
+    [user, checkPremium],
   );
 
   const value = useMemo<StoreValue>(

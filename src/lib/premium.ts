@@ -11,7 +11,7 @@ export const PREMIUM = {
   ],
 } as const;
 
-/** Premium status of the logged-in account (from Supabase profiles). */
+/** Premium status of the logged-in account (verified on the server from Firestore purchases). */
 export type PremiumState = {
   premiumSince: string | null;
 };

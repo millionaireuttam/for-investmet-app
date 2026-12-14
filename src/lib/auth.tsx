@@ -1,74 +1,98 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Session, User } from "@supabase/supabase-js";
-import { supabase } from "./supabase";
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signOut as fbSignOut,
+  type User as FirebaseUser,
+} from "firebase/auth";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { auth, db, firebaseConfigured } from "./firebase";
+
+export type AppUser = { id: string; email: string | null };
 
 type AuthValue = {
   ready: boolean; // initial session check finished
-  user: User | null;
-  session: Session | null;
+  user: AppUser | null;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string) => Promise<{ error: string | null; needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
+  /** Firebase ID token for calling our own API routes on behalf of the user. */
+  getIdToken: () => Promise<string | null>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
 
-function friendly(message: string) {
-  if (/invalid login credentials/i.test(message)) return "Incorrect email or password.";
-  if (/email not confirmed/i.test(message)) return "Please confirm your email first. Check your inbox for the link.";
-  if (/already registered|already been registered/i.test(message)) return "An account with this email already exists. Try logging in.";
-  if (/password should be at least/i.test(message)) return "Password must be at least 6 characters.";
-  if (/rate limit/i.test(message)) return "Too many attempts. Please wait a minute and try again.";
-  return message;
+function friendly(e: unknown) {
+  const code = (e as { code?: string })?.code ?? "";
+  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(code)) return "Incorrect email or password.";
+  if (code.includes("email-already-in-use")) return "An account with this email already exists. Try logging in.";
+  if (code.includes("weak-password")) return "Password must be at least 6 characters.";
+  if (code.includes("invalid-email")) return "Please enter a valid email address.";
+  if (code.includes("too-many-requests")) return "Too many attempts. Please wait a minute and try again.";
+  if (code.includes("operation-not-allowed")) return "Email login isn't enabled for this app yet.";
+  if (code.includes("network-request-failed")) return "Network error. Check your connection and try again.";
+  return (e as Error)?.message ?? "Something went wrong. Please try again.";
+}
+
+/** Keeps a users/{uid} document so every account shows up in Firestore. */
+async function saveProfile(u: FirebaseUser, isNew: boolean) {
+  if (!db) return;
+  const data: Record<string, unknown> = { email: u.email, lastLoginAt: serverTimestamp() };
+  if (isNew) data.createdAt = serverTimestamp();
+  await setDoc(doc(db, "users", u.uid), data, { merge: true }).catch(() => {});
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(!supabase);
-  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(!firebaseConfigured);
+  const [fbUser, setFbUser] = useState<FirebaseUser | null>(null);
 
   useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    if (!auth) return;
+    return onAuthStateChanged(auth, (u) => {
+      setFbUser(u);
       setReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-      setReady(true);
-    });
-    return () => data.subscription.unsubscribe();
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    if (!supabase) return { error: "Login is not configured" };
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error ? friendly(error.message) : null };
+    if (!auth) return { error: "Login is not configured" };
+    try {
+      const { user } = await signInWithEmailAndPassword(auth, email, password);
+      await saveProfile(user, false);
+      return { error: null };
+    } catch (e) {
+      return { error: friendly(e) };
+    }
   }, []);
 
   const signUp = useCallback(async (email: string, password: string) => {
-    if (!supabase) return { error: "Sign-up is not configured", needsConfirmation: false };
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: `${window.location.origin}/portfolio` },
-    });
-    if (error) return { error: friendly(error.message), needsConfirmation: false };
-    // Supabase returns a user with no identities when the email is already taken.
-    if (data.user && data.user.identities?.length === 0) {
-      return { error: "An account with this email already exists. Try logging in.", needsConfirmation: false };
+    if (!auth) return { error: "Sign-up is not configured", needsConfirmation: false };
+    try {
+      const { user } = await createUserWithEmailAndPassword(auth, email, password);
+      await saveProfile(user, true);
+      // Firebase signs the user in right away; the verification email is a courtesy.
+      sendEmailVerification(user).catch(() => {});
+      return { error: null, needsConfirmation: false };
+    } catch (e) {
+      return { error: friendly(e), needsConfirmation: false };
     }
-    return { error: null, needsConfirmation: !data.session };
   }, []);
 
   const signOut = useCallback(async () => {
-    await supabase?.auth.signOut();
+    if (auth) await fbSignOut(auth);
   }, []);
 
+  const getIdToken = useCallback(async () => (auth?.currentUser ? auth.currentUser.getIdToken() : null), []);
+
+  const user = useMemo<AppUser | null>(() => (fbUser ? { id: fbUser.uid, email: fbUser.email } : null), [fbUser]);
+
   const value = useMemo<AuthValue>(
-    () => ({ ready, session, user: session?.user ?? null, signIn, signUp, signOut }),
-    [ready, session, signIn, signUp, signOut],
+    () => ({ ready, user, signIn, signUp, signOut, getIdToken }),
+    [ready, user, signIn, signUp, signOut, getIdToken],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

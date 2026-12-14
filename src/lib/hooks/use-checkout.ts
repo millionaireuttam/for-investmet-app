@@ -25,8 +25,8 @@ function loadRazorpay(): Promise<boolean> {
 }
 
 /**
- * Opens Razorpay Checkout for the Premium plan. On success, Supabase verifies
- * the payment signature and marks the logged-in account as Premium.
+ * Opens Razorpay Checkout for the Premium plan. On success, the payment is saved to Firestore and verified on the server,
+ * which marks the logged-in account as Premium.
  */
 export function useCheckout() {
   const { activatePremium, settings } = useStore();

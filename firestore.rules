@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// For Timepass: every user can only read/write their own data.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Account profile: users/{uid}
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['email', 'createdAt', 'lastLoginAt'])
+        && request.resource.data.email == request.auth.token.email;
+      allow delete: if false;
+
+      // Portfolio holdings: users/{uid}/holdings/{id}
+      match /holdings/{holdingId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['symbol', 'name', 'quantity', 'buyPrice', 'buyDate', 'createdAt'])
+          && request.resource.data.symbol is string
+          && request.resource.data.symbol.size() > 0 && request.resource.data.symbol.size() <= 32
+          && request.resource.data.name is string && request.resource.data.name.size() <= 200
+          && request.resource.data.quantity is number && request.resource.data.quantity > 0
+          && request.resource.data.buyPrice is number && request.resource.data.buyPrice >= 0
+          && request.resource.data.buyDate is string && request.resource.data.buyDate.size() <= 10
+          && request.resource.data.createdAt is timestamp;
+      }
+
+      // Premium payments: users/{uid}/purchases/{paymentId}
+      // Written once by the buyer, never changed. The server verifies each one with Razorpay.
+      match /purchases/{paymentId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['orderId', 'paymentId', 'signature', 'amountInr', 'createdAt'])
+          && request.resource.data.paymentId == paymentId
+          && request.resource.data.orderId is string && request.resource.data.orderId.size() <= 64
+          && request.resource.data.signature is string && request.resource.data.signature.size() <= 128
+          && request.resource.data.amountInr is number
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

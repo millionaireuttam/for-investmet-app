@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Lock, Mail, MailCheck } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { supabaseConfigured } from "@/lib/supabase";
+import { firebaseConfigured } from "@/lib/firebase";
 import { Button, Card, Input, Label, Segmented } from "@/components/ui";
 import { LogoMark } from "@/components/layout/logo";
 
@@ -121,11 +121,11 @@ function LoginForm() {
           </div>
         </div>
         {error && <p className="rounded-xl bg-down-soft px-3 py-2 text-[13px] font-medium text-down">{error}</p>}
-        <Button type="submit" size="lg" className="w-full" disabled={busy || !supabaseConfigured}>
+        <Button type="submit" size="lg" className="w-full" disabled={busy || !firebaseConfigured}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           {mode === "login" ? "Log in" : "Create account"}
         </Button>
-        {!supabaseConfigured && <p className="text-center text-[12px] text-down">Login isn&apos;t configured on this server.</p>}
+        {!firebaseConfigured && <p className="text-center text-[12px] text-down">Login isn&apos;t configured on this server.</p>}
       </form>
 
       <p className="mt-6 text-center text-[13px] text-muted">
