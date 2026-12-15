@@ -11,8 +11,9 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isOwner(uid);
       allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['email', 'createdAt', 'lastLoginAt'])
-        && request.resource.data.email == request.auth.token.email;
+        && request.resource.data.keys().hasOnly(['email', 'phone', 'createdAt', 'lastLoginAt'])
+        && request.resource.data.get('email', null) == request.auth.token.get('email', null)
+        && request.resource.data.get('phone', null) == request.auth.token.get('phone_number', null);
       allow delete: if false;
 
       // Portfolio holdings: users/{uid}/holdings/{id}

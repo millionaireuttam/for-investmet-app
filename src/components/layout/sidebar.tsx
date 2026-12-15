@@ -121,7 +121,7 @@ function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
         <LogIn className="h-4 w-4" /> Log in / Sign up
       </Link>
     );
-  const email = user.email ?? "Account";
+  const email = user.email ?? user.phone ?? "Account";
   return (
     <div className="mx-4 mb-3 flex items-center gap-2.5 rounded-xl bg-surface-2 px-3 py-2">
       <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-[13px] font-semibold uppercase text-primary-fg">{email[0]}</div>
