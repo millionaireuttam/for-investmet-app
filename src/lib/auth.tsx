@@ -45,14 +45,14 @@ function friendly(e: unknown) {
   if (code.includes("weak-password")) return "Password must be at least 6 characters.";
   if (code.includes("invalid-email")) return "Please enter a valid email address.";
   if (code.includes("too-many-requests")) return "Too many attempts. Please wait a minute and try again.";
-  if (code.includes("operation-not-allowed")) return "Email login isn't enabled for this app yet.";
+  if (code.includes("operation-not-allowed")) return "This sign-in method isn't available right now. Please try another option.";
   if (code.includes("popup-closed-by-user") || code.includes("cancelled-popup-request")) return "Google sign-in was closed before finishing.";
   if (code.includes("unauthorized-domain")) return "Google sign-in isn't allowed on this website yet.";
   if (code.includes("account-exists-with-different-credential")) return "This email already has an account. Log in with email and password instead.";
   if (code.includes("invalid-phone-number")) return "Enter a valid mobile number with country code, e.g. +91 98765 43210.";
   if (code.includes("invalid-verification-code")) return "That code is incorrect. Please check the SMS and try again.";
   if (code.includes("code-expired")) return "That code has expired. Please request a new one.";
-  if (code.includes("quota-exceeded") || code.includes("billing-not-enabled")) return "SMS login is temporarily unavailable. Please use Google or email.";
+  if (code.includes("quota-exceeded") || code.includes("billing-not-enabled")) return "Mobile number login isn't available yet. Please use Google or email for now.";
   if (code.includes("captcha-check-failed")) return "Security check failed. Please refresh the page and try again.";
   if (code.includes("network-request-failed")) return "Network error. Check your connection and try again.";
   return (e as Error)?.message ?? "Something went wrong. Please try again.";
