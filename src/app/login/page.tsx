@@ -11,6 +11,12 @@ import { LogoMark } from "@/components/layout/logo";
 
 type Mode = "login" | "signup";
 
+/**
+ * Mobile number (SMS OTP) login is built but hidden: Firebase only sends SMS on
+ * the paid Blaze plan. Upgrade the Firebase project, then set this to true.
+ */
+const PHONE_LOGIN_ENABLED = false;
+
 function safeNext(next: string | null) {
   // Only allow in-app paths to avoid open redirects.
   return next && next.startsWith("/") && !next.startsWith("//")
@@ -313,18 +319,20 @@ function LoginForm() {
         </form>
       )}
 
-      <button
-        type="button"
-        className="mt-4 w-full text-center text-[13px] font-semibold text-primary hover:underline"
-        onClick={() => {
-          setMethod(method === "email" ? "phone" : "email");
-          setError(null);
-        }}
-      >
-        {method === "email"
-          ? "Use mobile number (OTP) instead"
-          : "Use email and password instead"}
-      </button>
+      {PHONE_LOGIN_ENABLED && (
+        <button
+          type="button"
+          className="mt-4 w-full text-center text-[13px] font-semibold text-primary hover:underline"
+          onClick={() => {
+            setMethod(method === "email" ? "phone" : "email");
+            setError(null);
+          }}
+        >
+          {method === "email"
+            ? "Use mobile number (OTP) instead"
+            : "Use email and password instead"}
+        </button>
+      )}
 
       <p className="mt-6 text-center text-[13px] text-muted">
         {mode === "login" ? "New here? " : "Already have an account? "}
