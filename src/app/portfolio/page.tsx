@@ -18,7 +18,7 @@ import { PremiumBadge, PremiumGate } from "@/components/premium";
 import { LoginPrompt } from "@/components/stock-widgets";
 import { useAuth } from "@/lib/auth";
 
-const COLORS = ["#7a3ff2", "#f08a8a", "#16a34a", "#0ea5e9", "#f59e0b", "#db2777", "#0f766e", "#64748b", "#a78bfa", "#fb923c"];
+const COLORS = ["#0b6e69", "#e9a23b", "#3d5a80", "#c8553d", "#6a994e", "#8d6a9f", "#2a9d8f", "#bc8a5f", "#577590", "#9c6644"];
 
 function SummaryCard({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: number | null }) {
   return (

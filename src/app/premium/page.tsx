@@ -24,9 +24,9 @@ export default function PremiumPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-8 animate-fade-in">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#6a2fe3] via-[#7a3ff2] to-[#a26bff] px-6 py-10 text-white sm:px-10 sm:py-14">
+      <section className="relative overflow-hidden rounded-3xl bg-primary px-6 py-10 text-primary-fg sm:px-10 sm:py-14">
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-amber-300/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-accent/25 blur-3xl" />
         <div className="relative max-w-xl">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold backdrop-blur">
             <Crown className="h-3.5 w-3.5" /> For Timepass Premium
@@ -36,7 +36,7 @@ export default function PremiumPage() {
             Add any stock you own and see exactly how your money is doing, with real profit &amp; loss on every holding.
           </p>
           {isPremium && (
-            <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#6a2fe3]">
+            <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-primary">
               <PremiumBadge /> You&apos;re a Premium member
             </div>
           )}

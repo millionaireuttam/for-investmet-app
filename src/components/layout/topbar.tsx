@@ -40,7 +40,7 @@ export function Topbar() {
           </button>
           <Link href="/" className="flex items-center gap-2 lg:hidden">
             <LogoMark className="h-7 w-7" />
-            <span className="hidden text-[16px] font-semibold tracking-tight min-[420px]:inline">For Timepass</span>
+            <span className="hidden font-display text-[17px] font-bold tracking-[-0.03em] min-[420px]:inline">for timepass</span>
           </Link>
 
           <SearchBox className="hidden w-full max-w-md md:block" />

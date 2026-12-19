@@ -33,11 +33,13 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors",
-                active ? "bg-surface-3 text-fg" : "text-fg-2 hover:bg-surface-2 hover:text-fg",
+                "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors",
+                active
+                  ? "bg-primary-soft text-fg before:absolute before:inset-y-2 before:-left-3.5 before:w-1 before:rounded-r-full before:bg-accent"
+                  : "text-fg-2 hover:bg-surface-2 hover:text-fg",
               )}
             >
-              <Icon className={cn("h-[18px] w-[18px] transition-colors", active ? "text-fg" : "text-muted group-hover:text-fg")} strokeWidth={1.9} />
+              <Icon className={cn("h-[18px] w-[18px] transition-colors", active ? "text-primary" : "text-muted group-hover:text-fg")} strokeWidth={1.9} />
               {item.label}
             </Link>
           );
@@ -47,7 +49,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <div className="mx-6 my-5 h-px bg-border" />
 
       <div className="flex items-center justify-between px-6">
-        <span className="text-[13px] font-medium text-muted">Watchlist</span>
+        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted">Watchlist</span>
         <Link
           href="/explore"
           onClick={onNavigate}
@@ -75,7 +77,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               )}
             >
               <TrendingUp className="h-4 w-4 text-muted" strokeWidth={1.9} />
-              <span className="truncate">{displayTicker(w.symbol)}</span>
+              <span className="truncate font-mono text-[12.5px] font-medium">{displayTicker(w.symbol)}</span>
             </Link>
           );
         })}

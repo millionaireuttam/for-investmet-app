@@ -6,7 +6,7 @@ import { displayTicker, domainFor } from "@/lib/symbols";
 
 const PALETTE = [
   ["#111827", "#ffffff"],
-  ["#7a3ff2", "#ffffff"],
+  ["#0b6e69", "#ffffff"],
   ["#0ea5e9", "#ffffff"],
   ["#16a34a", "#ffffff"],
   ["#f59e0b", "#1f1300"],
@@ -21,7 +21,7 @@ const INDEX_BADGE: Record<string, { label: string; bg: string; fg: string }> = {
   "^BSESN": { label: "SX", bg: "#b91c1c", fg: "#fff" },
   "^IXIC": { label: "NQ", bg: "#0e7490", fg: "#fff" },
   "^GSPC": { label: "SPX", bg: "#111827", fg: "#fff" },
-  "^NSEBANK": { label: "BNK", bg: "#7c3aed", fg: "#fff" },
+  "^NSEBANK": { label: "BNK", bg: "#3d5a80", fg: "#fff" },
   "^CNXIT": { label: "IT", bg: "#0f766e", fg: "#fff" },
 };
 

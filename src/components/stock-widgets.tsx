@@ -48,13 +48,13 @@ export function QuoteCard({ quote, href, subtitle }: { quote: Quote; href?: stri
       <div className="flex items-center gap-3">
         <StockLogo symbol={quote.symbol} size={40} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[15px] font-semibold leading-tight text-fg">{displayTicker(quote.symbol)}</div>
+          <div className="truncate font-mono text-[13.5px] font-semibold leading-tight tracking-tight text-fg">{displayTicker(quote.symbol)}</div>
           <div className="truncate text-[12.5px] text-muted">{subtitle ?? quote.name}</div>
         </div>
         <Sparkline data={quote.sparkline} up={up} height={34} className="w-16 shrink-0 opacity-90 sm:w-20" />
       </div>
       <div className="mt-4 min-w-0">
-        <div className="tabular truncate text-[22px] font-semibold tracking-tight text-fg sm:text-[24px]">{formatQuote(quote.price, quote)}</div>
+        <div className="tabular truncate font-mono text-[21px] font-semibold tracking-[-0.04em] text-fg sm:text-[23px]">{formatQuote(quote.price, quote)}</div>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px]">
           <ChangeBadge value={quote.changePercent} size="sm" className="bg-transparent px-0" />
           <ChangeText value={quote.change}>{formatQuoteChange(quote.change, quote)}</ChangeText>
@@ -205,7 +205,7 @@ export function StockTable({
                 <Link href={`/stock/${encodeURIComponent(q.symbol)}`} className="flex items-center gap-3">
                   <StockLogo symbol={q.symbol} size={36} />
                   <div className="min-w-0">
-                    <div className="truncate font-semibold text-fg group-hover:text-primary">{displayTicker(q.symbol)}</div>
+                    <div className="truncate font-mono text-[13px] font-semibold tracking-tight text-fg group-hover:text-primary">{displayTicker(q.symbol)}</div>
                     <div className="max-w-[180px] truncate text-[12.5px] text-muted">{q.name}</div>
                   </div>
                 </Link>

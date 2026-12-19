@@ -12,7 +12,7 @@ import { Button } from "./ui";
 
 export function PremiumBadge({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-2 py-0.5 text-[11px] font-bold text-white", className)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 font-mono text-[10.5px] font-semibold tracking-wider text-accent-fg", className)}>
       <Crown className="h-3 w-3" /> PRO
     </span>
   );
@@ -82,7 +82,7 @@ export function UpgradeButton({ className, size = "lg" }: { className?: string; 
 export function PremiumGate({ onClose }: { onClose?: () => void }) {
   return (
     <div className="text-center">
-      <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_10px_24px_-10px_rgb(249,115,22)]">
+      <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-accent text-accent-fg">
         <Lock className="h-6 w-6" />
       </div>
       <h4 className="mt-4 text-lg font-semibold tracking-tight">Portfolio tracking is a Premium feature</h4>
@@ -112,13 +112,13 @@ export function SidebarUpsell({ onNavigate }: { onNavigate?: () => void }) {
     <Link
       href="/premium"
       onClick={onNavigate}
-      className="mx-4 mb-3 block rounded-2xl bg-gradient-to-br from-[#7a3ff2] to-[#a26bff] p-4 text-white shadow-[0_12px_28px_-14px_#7a3ff2] transition hover:brightness-105"
+      className="mx-4 mb-3 block rounded-2xl border border-accent/40 bg-accent-soft p-4 text-fg transition hover:border-accent"
     >
       <div className="flex items-center gap-1.5 text-[13px] font-semibold">
         <Crown className="h-4 w-4" /> Go Premium
       </div>
-      <p className="mt-1 text-[12px] leading-snug text-white/80">Track your own portfolio with real P&amp;L.</p>
-      <div className="mt-2.5 text-[15px] font-bold">{formatPrice(PREMIUM.priceInr).replace(".00", "")} <span className="text-[11px] font-medium text-white/75">one-time</span></div>
+      <p className="mt-1 text-[12px] leading-snug text-fg-2">Track your own portfolio with real P&amp;L.</p>
+      <div className="mt-2.5 font-mono text-[15px] font-semibold">{formatPrice(PREMIUM.priceInr).replace(".00", "")} <span className="font-sans text-[11px] font-medium text-muted">one-time</span></div>
     </Link>
   );
 }

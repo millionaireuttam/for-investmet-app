@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
 import { AuthProvider } from "@/lib/auth";
 import { Sidebar } from "@/components/layout/sidebar";
 import { BottomNav, Topbar } from "@/components/layout/topbar";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--ff-display", display: "swap", weight: ["500", "600", "700", "800"] });
+const body = Instrument_Sans({ subsets: ["latin"], variable: "--ff-body", display: "swap" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--ff-mono", display: "swap", weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
   title: { default: "For Timepass — Stock Market Tracker", template: "%s · For Timepass" },
@@ -15,8 +17,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f5f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c0d14" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f3ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1116" },
   ],
 };
 
@@ -25,7 +27,7 @@ const themeScript = `(function(){try{var s=JSON.parse(localStorage.getItem('ftp.
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

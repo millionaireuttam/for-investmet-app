@@ -12,7 +12,7 @@ import { Card, ErrorState, Segmented } from "@/components/ui";
 import { QuoteCard, QuoteCardSkeleton, StockActions, StockTable } from "@/components/stock-widgets";
 import { PortfolioSummary } from "@/components/dashboard/portfolio-summary";
 import { StatisticsCard } from "@/components/dashboard/statistics";
-import { DataFreshness } from "@/components/market-status";
+import { MarketMood } from "@/components/dashboard/market-mood";
 import { NewsRow, NewsRowSkeleton } from "@/components/news-card";
 
 type MoverTab = "gainers" | "losers" | "active";
@@ -28,18 +28,10 @@ export default function DashboardPage() {
     : [...INDICES.filter((i) => i.region === "IN"), ...EXTRA_INDICES].map((i) => i.symbol);
   const indexQuotes = indexSymbols.map((s) => market.data?.indices.find((q) => q.symbol === s)).filter(Boolean);
 
-  const breadth = market.data?.breadth;
-  const total = breadth ? breadth.advances + breadth.declines + breadth.unchanged : 0;
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">Dashboard</h1>
-          <p className="mt-1 text-sm text-muted">Indian &amp; global markets at a glance.</p>
-        </div>
-        <DataFreshness updatedAt={market.updatedAt} lastTradeTime={market.data?.lastTradeTime} refreshing={market.refreshing} />
-      </div>
+      <MarketMood data={market.data} loading={market.loading} updatedAt={market.updatedAt} refreshing={market.refreshing} />
 
       {market.error && market.data && <ErrorState compact message={`Showing last known prices. ${market.error}`} onRetry={market.refresh} />}
 
@@ -109,27 +101,6 @@ export default function DashboardPage() {
         </Card>
 
         <div className="space-y-4 xl:col-span-4">
-          <Card className="p-5">
-            <h2 className="text-[17px] font-semibold tracking-tight">Market Breadth</h2>
-            <p className="mt-0.5 text-[13px] text-muted">NIFTY 50 advances vs declines</p>
-            {breadth && total > 0 ? (
-              <>
-                <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-surface-3">
-                  <div className="bg-up transition-all duration-700" style={{ width: `${(breadth.advances / total) * 100}%` }} />
-                  <div className="bg-muted/40" style={{ width: `${(breadth.unchanged / total) * 100}%` }} />
-                  <div className="bg-down transition-all duration-700" style={{ width: `${(breadth.declines / total) * 100}%` }} />
-                </div>
-                <div className="mt-3 flex justify-between text-[13px]">
-                  <span className="font-semibold text-up">{breadth.advances} Advancing</span>
-                  {breadth.unchanged > 0 && <span className="text-muted">{breadth.unchanged} flat</span>}
-                  <span className="font-semibold text-down">{breadth.declines} Declining</span>
-                </div>
-              </>
-            ) : (
-              <div className="skeleton mt-4 h-10" />
-            )}
-          </Card>
-
           <Card className="p-3">
             <div className="flex items-center justify-between px-2 pb-1 pt-2">
               <h2 className="text-[17px] font-semibold tracking-tight">Latest News</h2>

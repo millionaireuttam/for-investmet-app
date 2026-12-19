@@ -34,7 +34,7 @@ export function DataFreshness({
   return (
     <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted", className)}>
       <span
-        className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 font-semibold text-amber-600 dark:text-amber-400"
+        className="inline-flex items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-fg-2"
         title="Exchange data via Yahoo Finance is delayed (NSE/BSE typically up to 15 minutes). Not real-time."
       >
         Delayed
